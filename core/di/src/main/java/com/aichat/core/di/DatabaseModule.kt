@@ -11,6 +11,7 @@ import com.aichat.core.database.dao.LongTermMemoryDao
 import com.aichat.core.database.dao.MessageDao
 import com.aichat.core.database.dao.ModelDao
 import com.aichat.core.database.dao.ProfileDao
+import com.aichat.core.database.dao.StageSummaryDao
 import com.aichat.core.database.dao.WorkingMemoryDao
 import dagger.Module
 import dagger.Provides
@@ -59,4 +60,7 @@ object DatabaseModule {
 
     @Provides
     fun provideChatStateDao(database: AiChatDatabase): ChatStateDao = database.chatStateDao()
+
+    @Provides
+    fun provideStageSummaryDao(database: AiChatDatabase): StageSummaryDao = database.stageSummaryDao()
 }

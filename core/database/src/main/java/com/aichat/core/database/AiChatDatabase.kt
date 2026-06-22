@@ -10,6 +10,7 @@ import com.aichat.core.database.dao.LongTermMemoryDao
 import com.aichat.core.database.dao.MessageDao
 import com.aichat.core.database.dao.ModelDao
 import com.aichat.core.database.dao.ProfileDao
+import com.aichat.core.database.dao.StageSummaryDao
 import com.aichat.core.database.dao.WorkingMemoryDao
 import com.aichat.core.database.entity.ChatEntity
 import com.aichat.core.database.entity.ChatStateEntity
@@ -19,6 +20,7 @@ import com.aichat.core.database.entity.LongTermMemoryEntity
 import com.aichat.core.database.entity.MessageEntity
 import com.aichat.core.database.entity.ModelEntity
 import com.aichat.core.database.entity.ProfileEntity
+import com.aichat.core.database.entity.StageSummaryEntity
 import com.aichat.core.database.entity.WorkingMemoryEntity
 
 @Database(
@@ -30,6 +32,7 @@ import com.aichat.core.database.entity.WorkingMemoryEntity
         ContextSettingsEntity::class,
         ContextSummaryEntity::class,
         ProfileEntity::class,
+        StageSummaryEntity::class,
         WorkingMemoryEntity::class,
         LongTermMemoryEntity::class
     ],
@@ -44,6 +47,7 @@ abstract class AiChatDatabase : RoomDatabase() {
     abstract fun contextSettingsDao(): ContextSettingsDao
     abstract fun contextSummaryDao(): ContextSummaryDao
     abstract fun profileDao(): ProfileDao
+    abstract fun stageSummaryDao(): StageSummaryDao
     abstract fun workingMemoryDao(): WorkingMemoryDao
     abstract fun longTermMemoryDao(): LongTermMemoryDao
 

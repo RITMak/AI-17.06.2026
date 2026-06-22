@@ -8,6 +8,7 @@ import com.aichat.core.data.repository.LongTermMemoryRepositoryImpl
 import com.aichat.core.data.repository.MessageRepositoryImpl
 import com.aichat.core.data.repository.ModelRepositoryImpl
 import com.aichat.core.data.repository.ProfileRepositoryImpl
+import com.aichat.core.data.repository.StageSummaryRepositoryImpl
 import com.aichat.core.data.repository.WorkingMemoryRepositoryImpl
 import com.aichat.core.domain.repository.ChatRepository
 import com.aichat.core.domain.repository.ChatStateRepository
@@ -16,6 +17,7 @@ import com.aichat.core.domain.repository.LongTermMemoryRepository
 import com.aichat.core.domain.repository.MessageRepository
 import com.aichat.core.domain.repository.ModelRepository
 import com.aichat.core.domain.repository.ProfileRepository
+import com.aichat.core.domain.repository.StageSummaryRepository
 import com.aichat.core.domain.repository.WorkingMemoryRepository
 import com.aichat.core.domain.service.ContextSummaryStorage
 import dagger.Binds
@@ -63,4 +65,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindChatStateRepository(impl: ChatStateRepositoryImpl): ChatStateRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStageSummaryRepository(impl: StageSummaryRepositoryImpl): StageSummaryRepository
 }

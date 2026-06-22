@@ -18,7 +18,9 @@ import com.aichat.core.domain.repository.ContextSettingsRepository
 import com.aichat.core.domain.repository.LongTermMemoryRepository
 import com.aichat.core.domain.repository.MessageRepository
 import com.aichat.core.domain.repository.ModelRepository
+import com.aichat.core.domain.repository.StageSummaryRepository
 import com.aichat.core.domain.repository.WorkingMemoryRepository
+import com.aichat.core.domain.model.StageSummary
 import com.aichat.core.domain.usecase.MemoryContext
 import com.aichat.core.domain.usecase.SendMessageUseCase
 import com.aichat.core.model.AiProvider
@@ -45,7 +47,8 @@ class ChatViewModel @Inject constructor(
     private val contextSettingsRepository: ContextSettingsRepository,
     private val workingMemoryRepository: WorkingMemoryRepository,
     private val longTermMemoryRepository: LongTermMemoryRepository,
-    private val chatStateRepository: ChatStateRepository
+    private val chatStateRepository: ChatStateRepository,
+    private val stageSummaryRepository: StageSummaryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -55,6 +58,7 @@ class ChatViewModel @Inject constructor(
     private var userMessageText: String = ""
     private var observeMessagesJob: Job? = null
     private var currentChatId: String? = null
+    private var currentTaskNumber: Int = 0
 
     fun loadChat(chatId: String) {
         currentChatId = chatId
@@ -128,6 +132,8 @@ class ChatViewModel @Inject constructor(
             currentStep = state.step,
             totalSteps = state.totalSteps
         )
+
+        currentTaskNumber = stageSummaryRepository.getMaxTaskNumber(chatId) + 1
     }
 
     private fun observeMessages(chatId: String) {
@@ -196,6 +202,22 @@ class ChatViewModel @Inject constructor(
                     totalSteps = _uiState.value.totalSteps
                 )
 
+                // If current stage is DONE and user sends a new prompt → switch to PLANNING
+                if (_uiState.value.currentStage == ChatStage.DONE) {
+                    chatStateRepository.setStage(chat.id, ChatStage.PLANNING)
+                    _uiState.value = _uiState.value.copy(
+                        currentStage = ChatStage.PLANNING,
+                        currentStep = 0,
+                        showStageConfirm = null,
+                        hasStageCompleteMarker = false
+                    )
+                    chatStateRepository.setStep(chat.id, 0)
+                    currentTaskNumber = stageSummaryRepository.getMaxTaskNumber(chat.id) + 1
+                }
+
+                // Load stage summaries for context
+                val stageSummaries = stageSummaryRepository.getByChatId(chat.id)
+
                 // Send request — useCase inserts user message into DB, returns result
                 val result = sendMessageUseCase(
                     chatId = chat.id,
@@ -205,7 +227,8 @@ class ChatViewModel @Inject constructor(
                     messagesHistory = history,
                     customApiKey = customApiKey,
                     memoryContext = memoryContext,
-                    chatState = chatState
+                    chatState = chatState,
+                    stageSummaries = stageSummaries
                 )
 
                 // --- Process FSM markers ---
@@ -270,6 +293,15 @@ class ChatViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private suspend fun generateStageSummary(chatId: String, stage: ChatStage) {
+        // Use sendMessageUseCase to generate summary via last messages + context summary
+        // Store directly in stageSummaryRepository
+        // For now this is a placeholder — summary generation requires providerService
+        // which is handled inside SendMessageUseCase context. We'll generate on next send.
+        // The actual generation happens when LLM responds with [STAGE_COMPLETE]
+        // in processFsmMarkers — we'll save summary from the context compressor there.
     }
 
     private suspend fun processFsmMarkers(chatId: String, result: com.aichat.core.domain.usecase.SendMessageResult) {

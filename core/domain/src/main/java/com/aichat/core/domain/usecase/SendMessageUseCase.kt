@@ -4,6 +4,7 @@ import com.aichat.core.common.util.TextCleaner
 import com.aichat.core.domain.model.ChatStage
 import com.aichat.core.domain.model.ChatStateDomain
 import com.aichat.core.domain.model.MessageDomain
+import com.aichat.core.domain.model.StageSummary
 import com.aichat.core.domain.repository.ChatStateRepository
 import com.aichat.core.domain.repository.ContextSettingsRepository
 import com.aichat.core.domain.repository.MessageRepository
@@ -52,7 +53,9 @@ class SendMessageUseCase @Inject constructor(
         customApiKey: String,
         memoryContext: MemoryContext? = null,
         // FSM state from outside
-        chatState: ChatStateDomain? = null
+        chatState: ChatStateDomain? = null,
+        // Stage summaries from previous completed stages
+        stageSummaries: List<StageSummary> = emptyList()
     ): SendMessageResult {
         val cleanText = TextCleaner.clean(text)
 
@@ -144,7 +147,7 @@ class SendMessageUseCase @Inject constructor(
         // --- End summary logic ---
 
         // --- Build stage system prompt ---
-        val stageSystemPrompt = chatState?.let { buildStagePrompt(it) }
+        val stageSystemPrompt = chatState?.let { buildStagePrompt(it, stageSummaries) }
 
         // Build memory context prompt with @scope grouping
         val memorySystemPrompt = if (memoryContext != null) {
@@ -280,8 +283,8 @@ class SendMessageUseCase @Inject constructor(
             .trim()
     }
 
-    private fun buildStagePrompt(chatState: ChatStateDomain): String? {
-        return when (chatState.stage) {
+    private fun buildStagePrompt(chatState: ChatStateDomain, stageSummaries: List<StageSummary> = emptyList()): String? {
+        val basePrompt = when (chatState.stage) {
             ChatStage.PLANNING -> TextCleaner.clean(
                 "[STAGE: PLANNING] You are in the PLANNING phase. " +
                 "Ask questions only. No suggestions, no solutions, no code, no recommendations. " +
@@ -313,6 +316,16 @@ class SendMessageUseCase @Inject constructor(
                 "Ask if user needs anything else. " +
                 "To reopen output [STAGE: EXECUTION] [STAGE_COMPLETE]."
             )
+        }
+
+        // Append stage summaries from previous completed tasks
+        return if (stageSummaries.isNotEmpty()) {
+            val block = stageSummaries.joinToString("; ") { summary ->
+                "[Completed task ${summary.taskNumber}, Stage ${summary.stage.label}: ${summary.summaryText}]"
+            }
+            TextCleaner.clean("$basePrompt [Previous completed stages: $block]")
+        } else {
+            basePrompt
         }
     }
 }
